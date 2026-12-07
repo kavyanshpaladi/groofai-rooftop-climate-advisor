@@ -5,9 +5,16 @@ import type { Climate } from "./climate";
 export type Report = { area: number; usable: number; lat: number; lon: number; climate: Climate; answers: Answers; outline?: [number, number][] };
 
 const KEY = "roofwise-report";
+export const ACTIVE_ANALYSIS_OWNER_KEY = "groofai-active-analysis-owner";
+const OWNER_KEY = "groofai-roof-report-owner";
+
+export function loadReportOwner(): string | null {
+  try { return sessionStorage.getItem(OWNER_KEY) || null; } catch { return null; }
+}
 
 export function saveReport(r: Report) {
   sessionStorage.setItem(KEY, JSON.stringify(r));
+  sessionStorage.setItem(OWNER_KEY, sessionStorage.getItem(ACTIVE_ANALYSIS_OWNER_KEY) ?? "");
 }
 
 export function loadReport(): Report | null {

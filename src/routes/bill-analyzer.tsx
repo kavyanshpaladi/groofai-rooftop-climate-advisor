@@ -28,7 +28,7 @@ export const Route = createFileRoute("/bill-analyzer")({
 function BillAnalyzerPage() {
   const { tx, lang } = useI18n();
   const { transfer } = useAdvisorProgress();
-  const { setBill: shareBill } = useAnalysisSession();
+  const { setBill: shareBill, userId } = useAnalysisSession();
   const navigate = Route.useNavigate();
   const [bill, setBill] = useState<BillResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,6 +58,7 @@ function BillAnalyzerPage() {
   }
   function change(next: BillResult) {
     setBill(next);
+    shareBill(toChatBill(next, roof), userId);
     if (recording.current) record(next);
   }
   function clearHistory() {
@@ -67,9 +68,6 @@ function BillAnalyzerPage() {
     catch { setStorageError(true); }
   }
   const analysis = bill ? analyzeBill(bill, roof) : null;
-  useEffect(() => {
-    if (bill) shareBill(toChatBill(bill, roof));
-  }, [bill, roof, shareBill]);
   const num = (value: number) => new Intl.NumberFormat(lang === "en" ? "en-IN" : lang === "hi" ? "hi-IN" : "te-IN", { maximumFractionDigits: 2 }).format(value);
   const badge = <span className="rounded-full border border-sun/40 bg-sun/15 px-2.5 py-1 text-xs font-semibold text-foreground">{tx("Rough estimates")}</span>;
 

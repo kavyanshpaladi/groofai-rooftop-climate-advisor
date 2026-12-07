@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, Droplet, Info, Leaf, Printer, Sparkles, Thermometer, TreeDeciduous, type LucideIcon } from "lucide-react";
-import { loadReport, type Report } from "@/lib/report";
+import { loadReport, loadReportOwner, type Report } from "@/lib/report";
 import { BUDGET_LABELS, scoreOptions, type OptionId } from "@/lib/scoring";
 import { DEFAULT_ASSUMPTIONS, PANEL_KW, co2Avoided, familyWaterDays, greenImpact, heatRisk, rainwaterImpact, BUDGET_LIMIT, recommendSolar, reflectiveImpact, stepPanels, solarForKw, solarImpact, solarProjection, type Assumptions, type HeatRisk } from "@/lib/impact";
 import { formatInr, formatNum } from "@/lib/format";
@@ -33,7 +33,7 @@ import { logRoofReport } from "@/lib/roof-log";
 import { EMPTY_LAYOUT, coveragePct, panelsForCoverage, layoutPanelBlock, layoutPanels, ringArea, validRing, type LL, type PanelLayout } from "@/lib/panels";
 import { MIN_ROOF_AREA } from "@/lib/roof";
 import { cn } from "@/lib/utils";
-import { useSetChatReport } from "@/lib/chat-report";
+import { useAnalysisSession, useSetChatReport } from "@/lib/chat-report";
 
 const CHECKLIST: TKey[] = ["chk1", "chk2", "chk3", "chk4", "chk5"];
 const OPTION_NAME: Record<OptionId, TKey> = { solar: "optSolar", green: "optGreen", reflective: "optReflective", rainwater: "optRainwater", hybrid: "optHybrid" };
@@ -87,6 +87,7 @@ const HEAT_BADGE: Record<HeatRisk, string> = {
 function ResultsPage() {
   const { t, tx } = useI18n();
   const setChatReport = useSetChatReport();
+  const { userId } = useAnalysisSession();
   const [report, setReport] = useState<Report | null | undefined>(undefined);
   const [a, setA] = useState<Assumptions>(DEFAULT_ASSUMPTIONS);
   useEffect(() => setReport(loadReport()), []);
@@ -166,8 +167,8 @@ function ResultsPage() {
       rainfallMmYear: report.climate.rainfall,
       heatRisk: heatRisk(report.climate.maxTemp, a),
       otherOptionScores: scores.slice(1).map((option) => ({ option: option.id, score: option.score })),
-    });
-  }, [report, scores, solarResult, a, setChatReport]);
+    }, loadReportOwner());
+  }, [report, scores, solarResult, a, setChatReport, userId]);
 
   if (report === undefined) return null;
   if (!report || !scores) {

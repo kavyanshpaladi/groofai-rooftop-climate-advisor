@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useI18n } from "@/lib/i18n";
-import { useAdvisorChat } from "@/lib/chat-report";
+import { useAdvisorChat, useAnalysisSession } from "@/lib/chat-report";
 import { getSolarAdvice } from "@/lib/advisor.functions";
 import { ADVISOR_IMAGE_TYPES, APPLIANCES, toAdvisorChat, type AdvisorNeeds, type AdvisorRequest, type AdvisorResult } from "@/lib/advisor";
 import { loadReport } from "@/lib/report";
@@ -43,6 +43,8 @@ const DEFAULT_NEEDS: AdvisorNeeds = { billUnit: "inr", monthlyBill: 2000, people
 function AdvisorPage() {
   const { tx, lang } = useI18n();
   const { askAbout, setAdvisor } = useAdvisorChat();
+  const { userId } = useAnalysisSession();
+  const resultOwner = useRef<string | null>(null);
   const [step, setStep] = useState(0);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [needs, setNeeds] = useState<AdvisorNeeds>(DEFAULT_NEEDS);
@@ -103,6 +105,7 @@ function AdvisorPage() {
 
   async function submit() {
     if (!photo) return;
+    const generationOwner = userId;
     setLoading(true);
     setError("");
     setResult(null);
@@ -110,7 +113,8 @@ function AdvisorPage() {
       const out = await advice({ data: { image: { mimeType: photo.mimeType, data: photo.data }, needs, ...(roof ? { roof } : {}), ...(bill ? { bill: { units_kwh: bill.units_kwh, bill_amount_inr: bill.bill_amount_inr, billing_period_days: bill.billing_period_days, cost_per_unit_inr: bill.cost_per_unit_inr, sanctioned_load_kw: bill.sanctioned_load_kw, tariff_category: bill.tariff_category } } : {}), language: lang } });
       if ("result" in out) {
         setResult(out.result);
-        setAdvisor(toAdvisorChat(out.result, needs));
+        resultOwner.current = generationOwner;
+        setAdvisor(toAdvisorChat(out.result, needs), generationOwner);
       }
       else
         setError(
@@ -274,7 +278,7 @@ function AdvisorPage() {
             photo={photo}
             onRetake={() => { setResult(null); setStep(0); }}
             onEdit={() => { setResult(null); setStep(1); }}
-            onAsk={() => askAbout(toAdvisorChat(result, needs))}
+            onAsk={() => askAbout(toAdvisorChat(result, needs), resultOwner.current)}
           />
         )}
       </div>

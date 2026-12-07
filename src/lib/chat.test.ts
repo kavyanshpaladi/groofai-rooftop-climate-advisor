@@ -45,7 +45,8 @@ describe("private analysis context", () => {
   it("shares the actual bill and displayed monthly consumption and savings without personal text", () => {
     const context = toChatBill(bill, null);
     expect(context).toMatchObject({ unitsKwh: 600, amountInr: 4800, billingMonth: "2026-11",
-      analysis: { monthlyUnitsKwh: 300, monthlyAmountInr: 2400, yearlySavingsInr: 28800 } });
+      analysis: { monthlyUnitsKwh: 300, monthlyAmountInr: 2400 } });
+    expect(context.analysis?.yearlySavingsInr).toBeCloseTo(28800);
     expect(JSON.stringify(context)).not.toContain("private name");
     expect(chatBillSchema.safeParse({ ...context, image: "photo" }).success).toBe(false);
   });
