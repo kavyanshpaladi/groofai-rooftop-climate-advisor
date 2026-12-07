@@ -42,7 +42,7 @@ const DEFAULT_NEEDS: AdvisorNeeds = { billUnit: "inr", monthlyBill: 2000, people
 
 function AdvisorPage() {
   const { tx, lang } = useI18n();
-  const { askAbout, clear } = useAdvisorChat();
+  const { askAbout, setAdvisor } = useAdvisorChat();
   const [step, setStep] = useState(0);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [needs, setNeeds] = useState<AdvisorNeeds>(DEFAULT_NEEDS);
@@ -81,8 +81,7 @@ function AdvisorPage() {
   useEffect(() => {
     const r = loadReport();
     if (r) setRoof({ usableAreaM2: Math.round(r.usable), sunKwhM2Day: Math.round(r.climate.irradiance * 10) / 10, tariffInrKwh: DEFAULT_ASSUMPTIONS.tariff });
-    return clear;
-  }, [clear]);
+  }, []);
 
   async function pickFile(file: File | undefined) {
     if (!file) return;
@@ -109,7 +108,10 @@ function AdvisorPage() {
     setResult(null);
     try {
       const out = await advice({ data: { image: { mimeType: photo.mimeType, data: photo.data }, needs, ...(roof ? { roof } : {}), ...(bill ? { bill: { units_kwh: bill.units_kwh, bill_amount_inr: bill.bill_amount_inr, billing_period_days: bill.billing_period_days, cost_per_unit_inr: bill.cost_per_unit_inr, sanctioned_load_kw: bill.sanctioned_load_kw, tariff_category: bill.tariff_category } } : {}), language: lang } });
-      if ("result" in out) setResult(out.result);
+      if ("result" in out) {
+        setResult(out.result);
+        setAdvisor(toAdvisorChat(out.result, needs));
+      }
       else
         setError(
           out.error === "busy"
@@ -272,7 +274,7 @@ function AdvisorPage() {
             photo={photo}
             onRetake={() => { setResult(null); setStep(0); }}
             onEdit={() => { setResult(null); setStep(1); }}
-            onAsk={() => askAbout(toAdvisorChat(result))}
+            onAsk={() => askAbout(toAdvisorChat(result, needs))}
           />
         )}
       </div>

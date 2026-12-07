@@ -40,7 +40,8 @@ use the editor.
 - The government subsidy is computed per system size by subsidyFor in lib/impact (never a fixed amount on Assumptions) and the loan EMI by loanEmi; the budget default is sized on cost before subsidy, so changing subsidy rates never moves the suggested size.
 - Page text is translated through useI18n: keyed strings in lib/translations, English-keyed strings (tx) in lib/translations-app and lib/translations-results; lib code such as scoring keeps returning English and pages translate at render, so calculations never depend on the language.
 - The AI Solar Advisor (/advisor, lib/advisor*) calls Gemini from the server with the shared GEMINI_API_KEY and a response schema, never sends coordinates or stores the photo, and rate-limits per IP in memory (best effort per server instance) to protect the free-tier quota.
-- The advisor shares only a short result summary with the chatbot through useAdvisorChat (lib/chat-report); the chat sends it only on /advisor, like the report on /results.
+- Reuse the root chat-report provider to synchronize validated Results, Advisor, and Bill summaries into owner-only chat_analysis_context rows; authenticated chat reads fresh rows through requireSupabaseAuth, while anonymous chat stays session-only. This prevents cross-page and cross-account context leakage without changing anonymous statistics.
+- Serialize analysis writes before authenticated chat reads, verify the expected identity on both operations, and clear in-memory context/conversation on auth identity changes; this prevents stale results or in-flight responses reaching another account.
 
 - Keep content screens in their TanStack route files; lazy-import browser-only maps so SSR never evaluates Leaflet.
 - Preserve migrated third-party AI providers and output contracts; credentials stay in the encrypted secret store, never in source.

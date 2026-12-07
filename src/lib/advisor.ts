@@ -105,6 +105,10 @@ export const advisorChatSchema = z
     shadingRisk: z.string().max(10),
     confidence: z.string().max(10),
     estimatedDailyKwh: z.number().finite(),
+    energyNeeds: advisorRequestSchema.shape.needs.omit({ notes: true }).optional(),
+    explanation: z.string().optional(),
+    assumptions: z.array(z.string()).optional(),
+    nextSteps: z.array(z.string()).optional(),
     recommendations: z
       .array(
         z
@@ -114,6 +118,8 @@ export const advisorChatSchema = z
             costInr: z.number().finite(),
             yearlySavingsInr: z.number().finite(),
             paybackYears: z.number().finite(),
+            reasons: z.array(z.string()).optional(),
+            caveats: z.array(z.string()).optional(),
           })
           .strict(),
       )
@@ -122,12 +128,17 @@ export const advisorChatSchema = z
   .strict();
 export type AdvisorChat = z.infer<typeof advisorChatSchema>;
 
-export function toAdvisorChat(r: AdvisorResult): AdvisorChat {
+export function toAdvisorChat(r: AdvisorResult, needs?: AdvisorNeeds): AdvisorChat {
   return {
     roofType: r.photo_assessment.roof_type,
     shadingRisk: r.photo_assessment.shading_risk,
     confidence: r.photo_assessment.confidence,
     estimatedDailyKwh: r.energy_profile.estimated_daily_kwh,
+    ...(needs ? { energyNeeds: { billUnit: needs.billUnit, monthlyBill: needs.monthlyBill,
+      people: needs.people, appliances: needs.appliances, daytimeSharePct: needs.daytimeSharePct, budget: needs.budget } } : {}),
+    explanation: r.explanation,
+    assumptions: r.assumptions,
+    nextSteps: r.next_steps,
     recommendations: [...r.recommendations]
       .sort((a, b) => a.priority - b.priority)
       .map((x) => ({
@@ -136,6 +147,8 @@ export function toAdvisorChat(r: AdvisorResult): AdvisorChat {
         costInr: x.estimated_cost_inr,
         yearlySavingsInr: x.estimated_yearly_savings_inr,
         paybackYears: x.payback_years,
+        reasons: x.why_this_fits,
+        caveats: x.risks_or_caveats,
       })),
   };
 }

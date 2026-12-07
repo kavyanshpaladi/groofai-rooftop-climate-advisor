@@ -36,6 +36,13 @@
       "when": 1795521181985,
       "tag": "0004_restore_roof_app_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796662550052,
+      "tag": "0005_private_chat_analysis_context",
+      "breakpoints": true
     }
   ]
 }

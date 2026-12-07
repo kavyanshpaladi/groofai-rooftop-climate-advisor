@@ -11,6 +11,8 @@ import { analyzeBill, BILL_HISTORY_KEY, historyEntry, readBillHistory, upsertHis
 import { DEFAULT_ASSUMPTIONS } from "@/lib/impact";
 import { loadReport } from "@/lib/report";
 import { formatInr } from "@/lib/format";
+import { useAnalysisSession } from "@/lib/chat-report";
+import { toChatBill } from "@/lib/chat";
 
 export const Route = createFileRoute("/bill-analyzer")({
   head: () => ({ meta: [
@@ -26,6 +28,7 @@ export const Route = createFileRoute("/bill-analyzer")({
 function BillAnalyzerPage() {
   const { tx, lang } = useI18n();
   const { transfer } = useAdvisorProgress();
+  const { setBill: shareBill } = useAnalysisSession();
   const navigate = Route.useNavigate();
   const [bill, setBill] = useState<BillResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,6 +67,9 @@ function BillAnalyzerPage() {
     catch { setStorageError(true); }
   }
   const analysis = bill ? analyzeBill(bill, roof) : null;
+  useEffect(() => {
+    if (bill) shareBill(toChatBill(bill, roof));
+  }, [bill, roof, shareBill]);
   const num = (value: number) => new Intl.NumberFormat(lang === "en" ? "en-IN" : lang === "hi" ? "hi-IN" : "te-IN", { maximumFractionDigits: 2 }).format(value);
   const badge = <span className="rounded-full border border-sun/40 bg-sun/15 px-2.5 py-1 text-xs font-semibold text-foreground">{tx("Rough estimates")}</span>;
 

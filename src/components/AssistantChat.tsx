@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { useLocation } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { Bot, MessageCircle, SendHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { askAssistant } from "@/lib/chat.functions";
+import { askAssistant, askUserAssistant } from "@/lib/chat.functions";
 import { MAX_USER_MESSAGES, recentMessages, sendGate, type ChatMessage } from "@/lib/chat";
-import { useAdvisorChat, useChatReport } from "@/lib/chat-report";
+import { useAdvisorChat, useAnalysisSession, useChatReport } from "@/lib/chat-report";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { backendConnected } from "@/lib/backend";
 
 const GREETING =
   "Hi! I can help you choose a rooftop upgrade, understand your report, or explain the government solar subsidy. What would you like to know?";
@@ -36,10 +38,19 @@ export function AssistantChat() {
   const messageListRef = useRef<HTMLDivElement>(null);
   const report = useChatReport();
   const { advisor, openRequest } = useAdvisorChat();
+  const { userId, identityRevision, bill, flush } = useAnalysisSession();
+  const ask = useServerFn(askAssistant);
+  const askUser = useServerFn(askUserAssistant);
+  const identity = useRef(identityRevision);
+  identity.current = identityRevision;
+  useEffect(() => {
+    setMessages([{ id: 0, role: "assistant", content: GREETING }]);
+    setInput(""); setNotice(""); setBusy(false); setUserMessageCount(0);
+    lastSentAt.current = null;
+  }, [identityRevision]);
   useEffect(() => {
     if (openRequest > 0) setOpen(true);
   }, [openRequest]);
-  const pathname = useLocation({ select: (location) => location.pathname });
   const limitReached = userMessageCount >= MAX_USER_MESSAGES;
 
   useEffect(() => {
@@ -78,17 +89,22 @@ export function AssistantChat() {
     setNotice("");
     setBusy(true);
     lastSentAt.current = Date.now();
+    const requestIdentity = identityRevision;
 
     try {
-      const result = await askAssistant({
-        data: {
-          messages: requestMessages,
-          ...(pathname === "/results" && report ? { report } : {}),
-          ...(pathname === "/advisor" && advisor ? { advisor } : {}),
-        },
-      });
+      const session = backendConnected() ? (await supabase.auth.getSession()).data.session : null;
+      if ((session?.user.id ?? null) !== userId) throw new Error("Account changed.");
+      if (userId) await flush(userId);
+      const result = userId
+        ? await askUser({ data: { messages: requestMessages, expectedUserId: userId } })
+        : await ask({ data: { messages: requestMessages,
+          ...(report ? { report } : {}), ...(advisor ? { advisor } : {}), ...(bill ? { bill } : {}),
+        } });
+      if (identity.current !== requestIdentity) return;
       const answer =
-        result.error === "busy"
+        result.error === "context"
+          ? "I couldn't access your saved analyses. Please try again; I won't guess your numbers."
+          : result.error === "busy"
           ? "I'm busy right now, please try again in a minute."
           : result.error === "unavailable"
             ? "I couldn't get an answer right now. Please try again."
@@ -102,16 +118,17 @@ export function AssistantChat() {
         },
       ]);
     } catch {
+      if (identity.current !== requestIdentity) return;
       setMessages((current) => [
         ...current,
         {
           id: nextId.current++,
           role: "assistant",
-          content: "I couldn't get an answer right now. Please try again.",
+          content: "I couldn't access your analyses or get an answer right now. Please try again; I won't guess your numbers.",
         },
       ]);
     } finally {
-      setBusy(false);
+      if (identity.current === requestIdentity) setBusy(false);
     }
   }
 

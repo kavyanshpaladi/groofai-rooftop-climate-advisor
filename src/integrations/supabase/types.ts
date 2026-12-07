@@ -18,11 +18,34 @@ export type Database = {
         Row: {
           email: string
         }
+        ComputedFields: never
         Insert: {
           email: string
         }
         Update: {
           email?: string
+        }
+        Relationships: []
+      }
+      chat_analysis_context: {
+        Row: {
+          payload: NonNullable<Json>
+          source: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          payload: NonNullable<Json>
+          source: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          payload?: NonNullable<Json>
+          source?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -39,6 +62,7 @@ export type Database = {
           scores: Json | null
           usable_area: number | null
         }
+        ComputedFields: never
         Insert: {
           answers?: Json | null
           best_option?: string | null
@@ -71,6 +95,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -88,7 +113,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_roof_count: { Args: never; Returns: number }
+      get_roof_count: { Args: Record<PropertyKey, never>; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

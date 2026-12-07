@@ -13,3 +13,8 @@
 
 - [x] Add and verify electricity bill scanning in Advisor Step 2.
 - [x] Move scanning to Bill Analyzer, preserve Advisor progress, add local estimates/history, and verify the round trip.
+
+## User-specific chatbot integration
+- [ ] Persist private summaries from Results, Advisor, and Bill Analyzer using existing auth.
+- [ ] Read fresh owner-only summaries in chat and clear context on identity changes.
+- [ ] Verify synchronization, missing-data behavior, and cross-user isolation.

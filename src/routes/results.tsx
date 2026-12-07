@@ -152,6 +152,10 @@ function ResultsPage() {
       bestFitOption: currentBest.id,
       bestFitScore: currentBest.score,
       systemSizeKw: solar.kw,
+      monthlyConsumptionKwh: a.monthlyKwh,
+      consumptionIsAssumption: true,
+      yearlyGenerationKwh: solar.kwhYear,
+      tariffInrKwh: a.tariff,
       costInr: solar.cost,
       subsidyInr: solar.subsidy,
       netCostInr: solar.netCost,
@@ -163,7 +167,6 @@ function ResultsPage() {
       heatRisk: heatRisk(report.climate.maxTemp, a),
       otherOptionScores: scores.slice(1).map((option) => ({ option: option.id, score: option.score })),
     });
-    return () => setChatReport(null);
   }, [report, scores, solarResult, a, setChatReport]);
 
   if (report === undefined) return null;
